@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadet List</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+        }
+        .header {
+            background-color: #333;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            background-color: #45a049;
+        }
+        .back-btn {
+            background-color: #2196F3;
+        }
+        .back-btn:hover {
+            background-color: #1976D2;
+        }
+        .logout-btn {
+            background-color: #f44336;
+        }
+        .logout-btn:hover {
+            background-color: #d32f2f;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .photo-cell {
+            width: 100px;
+        }
+        .photo-cell img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        .no-data {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .delete-btn {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background-color: #d32f2f;
+        }
+        .deleted-row {
+            opacity: 0.6;
+            background-color: #ffebee;
+        }
+        .restored-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .restored-btn:hover {
+            background-color: #45a049;
+        }
+        .deleted-cadets-btn {
+            background-color: #FF9800;
+        }
+        .deleted-cadets-btn:hover {
+            background-color: #F57C00;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .stats-info {
+            background-color: #e3f2fd;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Cadet List</h1>
+        <div class="nav-buttons">
+            <a href="/staff/add_cadet" class="btn">Add Cadet</a>
+            <button class="btn deleted-cadets-btn" onclick="showDeletedCadets()">View Deleted Cadets</button>
+            <a href="/staff/dashboard" class="btn back-btn">Back to Dashboard</a>
+            <a href="/logout" class="btn logout-btn">Logout</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="table-container">
+            {% if cadets %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Photo</th>
+                            <th>Cadet ID</th>
+                            <th>Name</th>
+                            <th>Batch</th>
+                            <th>Institute</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cadet in cadets %}
+                        <tr id="cadet-row-{{ cadet.cadet_id }}" {% if cadet.is_deleted %}class="deleted-row"{% endif %}>
+                            <td class="photo-cell">
+                                <img src="/{{ cadet.image_path }}" alt="{{ cadet.name }}">
+                            </td>
+                            <td>{{ cadet.cadet_id }}</td>
+                            <td>{{ cadet.name }}</td>
+                            <td>{{ cadet.batch }}</td>
+                            <td>{{ cadet.institute }}</td>
+                            <td class="action-buttons">
+                                {% if not cadet.is_deleted %}
+                                <button class="delete-btn" onclick="confirmDeleteCadet('{{ cadet.cadet_id }}', '{{ cadet.name }}')">
+                                    Delete
+                                </button>
+                                {% else %}
+                                <button class="restored-btn" onclick="restoreCadet('{{ cadet.cadet_id }}', '{{ cadet.name }}')">
+                                    Restore
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="no-data">
+                    <p>No cadets found.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Delete Cadet</h3>
+                <span onclick="closeDeleteModal()" style="cursor: pointer; font-size: 24px;">&times;</span>
+            </div>
+            <div id="deleteModalBody">
+                <!-- Content will be dynamically inserted -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn delete-btn" id="confirmDeleteBtn" onclick="deleteCadet()">Delete Cadet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deleted Cadets Modal -->
+    <div id="deletedCadetsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Deleted Cadets</h3>
+                <span onclick="closeDeletedCadetsModal()" style="cursor: pointer; font-size: 24px;">&times;</span>
+            </div>
+            <div id="deletedCadetsBody">
+                <!-- Content will be dynamically inserted -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeletedCadetsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cadetToDelete = null;
+
+        function confirmDeleteCadet(cadetId, cadetName) {
+            cadetToDelete = { id: cadetId, name: cadetName };
+            document.getElementById('deleteModalBody').innerHTML = `
+                <p>Are you sure you want to delete cadet <strong>${cadetName}</strong> (ID: ${cadetId})?</p>
+                <div class="stats-info">
+                    <p><strong>Note:</strong> This is a safe delete operation. The cadet's attendance history will be preserved, but the cadet will no longer appear in the active list.</p>
+                    <ul>
+                        <li>✓ Attendance records will be kept for reporting</li>
+                        <li>✓ Historical data will not be affected</li>
+                        <li>✓ Cadet can be restored later if needed</li>
+                        <li>✗ Face recognition will no longer work for this cadet</li>
+                    </ul>
+                </div>
+            `;
+            document.getElementById('deleteModal').style.display = 'block';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').style.display = 'none';
+            cadetToDelete = null;
+        }
+
+        async function deleteCadet() {
+            if (!cadetToDelete) return;
+            
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.textContent = 'Deleting...';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/delete_cadet', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        cadet_id: cadetToDelete.id
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    // Update the row to show as deleted
+                    const row = document.getElementById(`cadet-row-${cadetToDelete.id}`);
+                    if (row) {
+                        row.classList.add('deleted-row');
+                        const actionCell = row.querySelector('.action-buttons');
+                        actionCell.innerHTML = `
+                            <button class="restored-btn" onclick="restoreCadet('${cadetToDelete.id}', '${cadetToDelete.name}')">
+                                Restore
+                            </button>
+                        `;
+                    }
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while deleting the cadet.');
+            } finally {
+                closeDeleteModal();
+                btn.textContent = 'Delete Cadet';
+                btn.disabled = false;
+            }
+        }
+
+        async function restoreCadet(cadetId, cadetName) {
+            if (!confirm(`Are you sure you want to restore cadet ${cadetName} (ID: ${cadetId})?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/restore_cadet', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        cadet_id: cadetId
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(result.message);
+                    // Update the row to show as active
+                    const row = document.getElementById(`cadet-row-${cadetId}`);
+                    if (row) {
+                        row.classList.remove('deleted-row');
+                        const actionCell = row.querySelector('.action-buttons');
+                        actionCell.innerHTML = `
+                            <button class="delete-btn" onclick="confirmDeleteCadet('${cadetId}', '${cadetName}')">
+                                Delete
+                            </button>
+                        `;
+                    }
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while restoring the cadet.');
+            }
+        }
+
+        async function showDeletedCadets() {
+            try {
+                const response = await fetch('/api/view_deleted_cadets');
+                const result = await response.json();
+                
+                if (result.success) {
+                    let content = '<h4>Deleted Cadets</h4>';
+                    
+                    if (result.deleted_cadets.length === 0) {
+                        content += '<p>No deleted cadets found.</p>';
+                    } else {
+                        content += '<table style="width:100%; border-collapse: collapse;">';
+                        content += '<tr style="background-color: #f8f9fa;"><th style="border:1px solid #ddd; padding:8px;">Cadet ID</th><th style="border:1px solid #ddd; padding:8px;">Name</th><th style="border:1px solid #ddd; padding:8px;">Batch</th><th style="border:1px solid #ddd; padding:8px;">Deleted At</th><th style="border:1px solid #ddd; padding:8px;">Attendance Records</th><th style="border:1px solid #ddd; padding:8px;">Actions</th></tr>';
+                        
+                        result.deleted_cadets.forEach(cadet => {
+                            content += `<tr>
+                                <td style="border:1px solid #ddd; padding:8px;">${cadet.cadet_id}</td>
+                                <td style="border:1px solid #ddd; padding:8px;">${cadet.name}</td>
+                                <td style="border:1px solid #ddd; padding:8px;">${cadet.batch}</td>
+                                <td style="border:1px solid #ddd; padding:8px;">${cadet.deleted_at || 'N/A'}</td>
+                                <td style="border:1px solid #ddd; padding:8px;">${cadet.attendance_count}</td>
+                                <td style="border:1px solid #ddd; padding:8px;">
+                                    <button class="restored-btn" onclick="restoreCadetFromModal('${cadet.cadet_id}', '${cadet.name}')">Restore</button>
+                                </td>
+                            </tr>`;
+                        });
+                        content += '</table>';
+                    }
+                    
+                    document.getElementById('deletedCadetsBody').innerHTML = content;
+                    document.getElementById('deletedCadetsModal').style.display = 'block';
+                } else {
+                    alert('Error loading deleted cadets: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while loading deleted cadets.');
+            }
+        }
+
+        function closeDeletedCadetsModal() {
+            document.getElementById('deletedCadetsModal').style.display = 'none';
+        }
+
+        async function restoreCadetFromModal(cadetId, cadetName) {
+            await restoreCadet(cadetId, cadetName);
+            closeDeletedCadetsModal();
+            // Refresh the page to update the main cadet list
+            location.reload();
+        }
+
+        // Close modals when clicking outside of them
+        window.onclick = function(event) {
+            const deleteModal = document.getElementById('deleteModal');
+            const deletedCadetsModal = document.getElementById('deletedCadetsModal');
+            if (event.target === deleteModal) {
+                closeDeleteModal();
+            }
+            if (event.target === deletedCadetsModal) {
+                closeDeletedCadetsModal();
+            }
+        }
+    </script>
+</body>
+</html>
